@@ -688,6 +688,38 @@
       opacity: 1;
     }
 
+    /* Photo rotation (upright display regardless of how the photo was shot) */
+    .card-photo, .lb-stage, .lb-thumb { container-type: size; }
+    .lb-thumb { position: relative; }
+    img.turn-180 { transform: rotate(180deg); }
+    .card-photo img.turn-90, .card-photo img.turn-270,
+    .lb-stage img.turn-90, .lb-stage img.turn-270,
+    .lb-thumb img.turn-90, .lb-thumb img.turn-270 {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 100cqh;
+      height: 100cqw;
+      max-width: none;
+      max-height: none;
+      transform: translate(-50%, -50%) rotate(90deg);
+    }
+    .card-photo img.turn-270, .lb-stage img.turn-270, .lb-thumb img.turn-270 {
+      transform: translate(-50%, -50%) rotate(270deg);
+    }
+    .lb-stage img.turn-90, .lb-stage img.turn-270 { object-fit: contain; }
+
+    .site-notice {
+      display: none;
+      background-color: var(--accent-soft);
+      border-bottom: 1px solid var(--accent-border);
+      color: var(--text-primary);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-align: center;
+      padding: 0.55rem 1rem;
+    }
+
     .img-fallback-box {
       display: none;
       width: 100%;
@@ -1000,6 +1032,8 @@
     </div>
   </div>
 
+  <div id="site-notice" class="site-notice"></div>
+
   <!-- MINIMAL STICKY HEADER -->
   <header class="site-header no-print">
     <div class="container header-inner">
@@ -1098,7 +1132,7 @@
   <footer class="site-footer">
     <div class="container" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;">
       <span id="footer-provenance-trigger" style="user-select: none;">In Loving Memory of Mahesh Tinaikar (1963–2026) • Indus Creed / Rock Machine</span>
-      <span>Mumbai, Maharashtra • Sold on an "As-Is, Tested &amp; Working" basis</span>
+      <span>Mumbai, Maharashtra • Sold on an "As-Is, Tested &amp; Working" basis <span id="sync-note" style="margin-left: 0.4rem;"></span></span>
     </div>
   </footer>
 
@@ -1129,6 +1163,7 @@
           <h3 id="lb-title" style="font-size: 0.98rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></h3>
         </div>
         <div style="display: flex; gap: 0.4rem; flex-shrink: 0;">
+          <button type="button" id="lb-rotate-btn" class="btn btn-secondary" style="display: none;" onclick="rotateCurrentPhoto()" title="Turn this photo 90° clockwise (saved to sheet)">Rotate ↻</button>
           <a id="lb-drive-link" href="#" target="_blank" rel="noopener" class="btn btn-secondary">Drive ↗</a>
           <button type="button" class="btn btn-secondary" onclick="closeModal('lightbox-modal')">Close ✕</button>
         </div>
@@ -1389,440 +1424,447 @@
       'Accessories, Cables & Tools'
     ];
 
+    // ---------------------------------------------------------------------
+    // GOOGLE SHEET BACKEND
+    // Paste the Apps Script Web app URL (ends in /exec) between the quotes.
+    // Leave empty to run the page from the built-in data below (old behaviour).
+    // ---------------------------------------------------------------------
+    var SHEET_API_URL = '';
+
     var DEFAULT_SETTINGS = {
-      contactName: 'Sameer Sanjay Patwardhan',
-      whatsapp: '919820000000',
-      email: 'sampatwardhan100@gmail.com',
+      contactName: 'Bandwagon Studios',
+      whatsapp: '919769008898',
+      email: 'studiobandwagon@gmail.com',
       passcode: 'CORETEAM'
     };
 
     var DEFAULT_ITEMS = [
       {
-        ref: '09',
-        category: 'Guitars',
-        name: 'PRS SE Custom Electric Guitar (Black)',
-        desc: 'Dual humbuckers, gloss black finish, signature bird inlays. Bench-tested electronics and neck relief.',
-        retail: '₹1,03,000 – ₹1,06,500',
-        resale: '₹58,000 – ₹68,000',
-        unit: '',
-        status: 'Available',
+        ref: "09",
+        category: "Guitars",
+        name: "PRS SE Custom Electric Guitar (Black)",
+        desc: "Dual humbuckers, gloss black finish, signature bird inlays. Bench-tested electronics and neck relief.",
+        retail: "₹1,03,000 – ₹1,06,500",
+        resale: "₹58,000 – ₹68,000",
+        unit: "",
+        status: "Booked",
         photos: [
-          { id: '1zBWyfSMl0gEcs-FpWm-1tZ_gi9K3ExVV', label: 'Full Front' },
-          { id: '141z3elMjPARQ9k5TxyRQb49SG7q6B3Jy', label: 'Angle / Body' }
+          { id: "1zBWyfSMl0gEcs-FpWm-1tZ_gi9K3ExVV", label: "Full Front", rot: 90 },
+          { id: "141z3elMjPARQ9k5TxyRQb49SG7q6B3Jy", label: "Angle / Body" }
         ]
       },
       {
-        ref: '10',
-        category: 'Guitars',
-        name: 'Ibanez Electric Guitar (Black)',
-        desc: 'Sleek black solid-body electric guitar with fast-playing neck profile; tested and ready for setup.',
-        retail: '₹25,000 – ₹95,000',
-        resale: '₹14,000 – ₹55,000',
-        unit: '',
-        status: 'Available',
+        ref: "10",
+        category: "Guitars",
+        name: "Ibanez Electric Guitar (Black)",
+        desc: "Sleek black solid-body electric guitar with fast-playing neck profile; tested and ready for setup.",
+        retail: "₹25,000 – ₹95,000",
+        resale: "₹14,000 – ₹55,000",
+        unit: "",
+        status: "Booked",
         photos: [
-          { id: '1z7gDjPEfjpkg0t8GC-pMSXqhHHf1aoGX', label: 'Full View' }
+          { id: "1z7gDjPEfjpkg0t8GC-pMSXqhHHf1aoGX", label: "Full View" }
         ]
       },
       {
-        ref: '12',
-        category: 'Guitars',
-        name: 'Fender Stratocaster Electric Guitar (Black)',
-        desc: 'Classic black finish Stratocaster with triple single-coil pickups and synchronized tremolo bridge.',
-        retail: '₹70,000 – ₹2,43,000',
-        resale: '₹42,000 – ₹1,45,000',
-        unit: '',
-        status: 'Available',
+        ref: "12",
+        category: "Guitars",
+        name: "Fender Stratocaster Electric Guitar (Black)",
+        desc: "Classic black finish Stratocaster with triple single-coil pickups and synchronized tremolo bridge.",
+        retail: "₹70,000 – ₹2,43,000",
+        resale: "₹42,000 – ₹1,45,000",
+        unit: "",
+        status: "Booked",
         photos: [
-          { id: '18p302EfO4oTSaF-Mwl1CiyKLcrmqr8OV', label: 'Front View' },
-          { id: '1ourqekH7Cq5rs6u7c0clYYXmMyVE2a1m', label: 'Detail 2' },
-          { id: '1n-Jo6eEhKTWBoUFvgdsf4HceBJkMKlhx', label: 'Detail 3' }
+          { id: "18p302EfO4oTSaF-Mwl1CiyKLcrmqr8OV", label: "Front View" },
+          { id: "1ourqekH7Cq5rs6u7c0clYYXmMyVE2a1m", label: "Detail 2", rot: 180 },
+          { id: "1n-Jo6eEhKTWBoUFvgdsf4HceBJkMKlhx", label: "Detail 3" }
         ]
       },
       {
-        ref: '13',
-        category: 'Guitars',
-        name: 'Gibson Les Paul Model Electric Guitar (Black)',
-        desc: 'Iconic black single-cutaway Gibson Les Paul with dual humbuckers and Tune-o-Matic bridge.',
-        retail: '₹1,75,000 – ₹3,03,000',
-        resale: '₹95,000 – ₹1,85,000',
-        unit: '',
-        status: 'Available',
+        ref: "13",
+        category: "Guitars",
+        name: "Gibson Les Paul Model Electric Guitar (Black)",
+        desc: "Iconic black single-cutaway Gibson Les Paul with dual humbuckers and Tune-o-Matic bridge.",
+        retail: "₹1,75,000 – ₹3,03,000",
+        resale: "₹95,000 – ₹1,85,000",
+        unit: "",
+        status: "Booked",
         photos: [
-          { id: '1DFC4MwtBPVzPGtncCVvdf3OLENikVFzU', label: 'Front View' },
-          { id: '1ej94PPZMWIc3VGbIs3bkHH3mjNMyxu-U', label: 'Angle 2' },
-          { id: '168jJ54tz6O1wrLOO5PajF01CiMAIvb0l', label: 'Angle 3' }
+          { id: "1DFC4MwtBPVzPGtncCVvdf3OLENikVFzU", label: "Front View" },
+          { id: "1ej94PPZMWIc3VGbIs3bkHH3mjNMyxu-U", label: "Angle 2" },
+          { id: "168jJ54tz6O1wrLOO5PajF01CiMAIvb0l", label: "Angle 3" }
         ]
       },
       {
-        ref: '16',
-        category: 'Amps & Cabinets',
-        name: 'Mesa Boogie Speaker Cabinet (DL 4)',
-        desc: 'Heavy-duty Mesa/Boogie guitar speaker enclosure. Rare boutique cabinet in India with tight, punchy low-end.',
-        retail: '₹43,250 – ₹1,13,750',
-        resale: '₹25,000 – ₹55,000',
-        unit: '',
-        status: 'Available',
+        ref: "16",
+        category: "Amps & Cabinets",
+        name: "Mesa Boogie Speaker Cabinet (DL 4)",
+        desc: "Heavy-duty Mesa/Boogie guitar speaker enclosure. Rare boutique cabinet in India with tight, punchy low-end.",
+        retail: "₹43,250 – ₹1,13,750",
+        resale: "₹25,000 – ₹55,000",
+        unit: "",
+        status: "Available",
         photos: [
-          { id: '1uL4BffZC6eTE0YwErvlexU_TMjKt62fd', label: 'Front / Grille' },
-          { id: '1tJcab6W1fAR3feuT5n9ODvTKpZfv5mnR', label: 'Rear / Speaker' }
+          { id: "1uL4BffZC6eTE0YwErvlexU_TMjKt62fd", label: "Front / Grille" },
+          { id: "1tJcab6W1fAR3feuT5n9ODvTKpZfv5mnR", label: "Rear / Speaker", exif: 6 }
         ]
       },
       {
-        ref: '18',
-        category: 'Pedals & Preamps',
-        name: 'AER Pocket Tools Colourizer Preamp',
-        desc: 'Boutique German acoustic & instrument preamp/enhancer with parametric EQ, phase switch, and balanced DI out.',
-        retail: '₹38,000 – ₹44,000',
-        resale: '₹18,000 – ₹24,000',
-        unit: '',
-        status: 'Available',
+        ref: "18",
+        category: "Pedals & Preamps",
+        name: "AER Pocket Tools Colourizer Preamp",
+        desc: "Boutique German acoustic & instrument preamp/enhancer with parametric EQ, phase switch, and balanced DI out.",
+        retail: "₹38,000 – ₹44,000",
+        resale: "₹18,000 – ₹24,000",
+        unit: "",
+        status: "Available",
         photos: [
-          { id: '1_9qVu-w-fEoH2wGmrwRviY4K6NpJA03b', label: 'Top Controls' },
-          { id: '142BilwNRdsQ4aqQ0ewiN2CyrNls5MRgi', label: 'Side / Ports' },
-          { id: '1dMPJVBuEMY_A4tLB5aRZ0cwLa2F4ed1U', label: 'Angle 3' }
+          { id: "1_9qVu-w-fEoH2wGmrwRviY4K6NpJA03b", label: "Top Controls", exif: 6 },
+          { id: "142BilwNRdsQ4aqQ0ewiN2CyrNls5MRgi", label: "Side / Ports", rot: 90, exif: 6 },
+          { id: "1dMPJVBuEMY_A4tLB5aRZ0cwLa2F4ed1U", label: "Angle 3", rot: 90, exif: 6 }
         ]
       },
       {
-        ref: '19',
-        category: 'Pedals & Preamps',
-        name: 'Xotic Effects BB Plus Overdrive Pedal',
-        desc: 'Dual-channel studio-grade overdrive & boost pedal with independent EQ, compression, and channel stacking.',
-        retail: '₹20,000 – ₹22,000',
-        resale: '₹11,000 – ₹14,000',
-        unit: '',
-        status: 'Available',
+        ref: "19",
+        category: "Pedals & Preamps",
+        name: "Xotic Effects BB Plus Overdrive Pedal",
+        desc: "Dual-channel studio-grade overdrive & boost pedal with independent EQ, compression, and channel stacking.",
+        retail: "₹20,000 – ₹22,000",
+        resale: "₹11,000 – ₹14,000",
+        unit: "",
+        status: "Available",
         photos: [
-          { id: '1hGOepuG7lVMrVPjzML6xZY7Xby_9hAyu', label: 'Top View' },
-          { id: '15Sq6oPEMVfDkqFzGnvGn_a0rA8t5tPEE', label: 'Side 1' },
-          { id: '1AHdEAyC458wZy_w65yRlJNCYh9UDUD1-', label: 'Side 2' },
-          { id: '1lJtCkXwNm7UUxyfsIUdBs1Jr_oLfOkSz', label: 'Base' },
-          { id: '1cYcr9m4zH_oy4oHwXJll6Ogr0b-iE82B', label: 'Packaging' }
+          { id: "1hGOepuG7lVMrVPjzML6xZY7Xby_9hAyu", label: "Top View" },
+          { id: "15Sq6oPEMVfDkqFzGnvGn_a0rA8t5tPEE", label: "Side 1", exif: 6 },
+          { id: "1AHdEAyC458wZy_w65yRlJNCYh9UDUD1-", label: "Side 2", exif: 6 },
+          { id: "1lJtCkXwNm7UUxyfsIUdBs1Jr_oLfOkSz", label: "Base", exif: 6 },
+          { id: "1cYcr9m4zH_oy4oHwXJll6Ogr0b-iE82B", label: "Packaging", exif: 6 }
         ]
       },
       {
-        ref: '20',
-        category: 'Pedals & Preamps',
-        name: 'Ibanez Tone-Lok DE7 Delay/Echo Guitar Pedal',
-        desc: 'Cult-classic discontinued Tone-Lok delay & tape-echo simulator with retractable lockable knobs.',
-        retail: '₹7,560 (Discontinued)',
-        resale: '₹5,500 – ₹7,500',
-        unit: '',
-        status: 'Available',
+        ref: "20",
+        category: "Pedals & Preamps",
+        name: "Ibanez Tone-Lok DE7 Delay/Echo Guitar Pedal",
+        desc: "Cult-classic discontinued Tone-Lok delay & tape-echo simulator with retractable lockable knobs.",
+        retail: "₹7,560 (Discontinued)",
+        resale: "₹5,500 – ₹7,500",
+        unit: "",
+        status: "Available",
         photos: [
-          { id: '1ruiNpsWWKDtb2_Mi93eypoFmhJxBl77f', label: 'Top View' },
-          { id: '1DcX7MX8gHmTzrRlAT7crPQ_ui0ZCAOpa', label: 'Side 1' },
-          { id: '1IVFo97G4p_RJlhutCqBSASqylt8wtZA6', label: 'Side 2' },
-          { id: '1PsIflhwKZsa63CJ-FxZmBCdEUSbGuUa7', label: 'Back' }
+          { id: "1ruiNpsWWKDtb2_Mi93eypoFmhJxBl77f", label: "Top View" },
+          { id: "1DcX7MX8gHmTzrRlAT7crPQ_ui0ZCAOpa", label: "Side 1", exif: 6 },
+          { id: "1IVFo97G4p_RJlhutCqBSASqylt8wtZA6", label: "Side 2", exif: 6 },
+          { id: "1PsIflhwKZsa63CJ-FxZmBCdEUSbGuUa7", label: "Back" }
         ]
       },
       {
-        ref: '21',
-        category: 'Pedals & Preamps',
-        name: 'Boss DS-1 Distortion Guitar Pedal',
-        desc: 'Classic orange distortion stompbox with Tone, Level, and Distortion controls.',
-        retail: '₹7,100 – ₹7,677',
-        resale: '₹3,800 – ₹4,800',
-        unit: '',
-        status: 'Available',
+        ref: "21",
+        category: "Pedals & Preamps",
+        name: "Boss DS-1 Distortion Guitar Pedal",
+        desc: "Classic orange distortion stompbox with Tone, Level, and Distortion controls.",
+        retail: "₹7,100 – ₹7,677",
+        resale: "₹3,800 – ₹4,800",
+        unit: "",
+        status: "Available",
         photos: [
-          { id: '1vfq43dUv7oub3kdTIaPUPxgKk6JK8MV8', label: 'Front View' }
+          { id: "1vfq43dUv7oub3kdTIaPUPxgKk6JK8MV8", label: "Front View", rot: 90 }
         ]
       },
       {
-        ref: '15',
-        category: 'Pedals & Power',
-        name: 'Mooer Macro Power S8 Isolated Power Supply',
-        desc: '8-port isolated pedalboard power supply with adjustable 9V/12V/15V/18V output and original box (MRP ₹8,383).',
-        retail: '₹8,204 – ₹8,383',
-        resale: '₹4,200 – ₹5,200',
-        unit: '',
-        status: 'Available',
+        ref: "15",
+        category: "Pedals & Power",
+        name: "Mooer Macro Power S8 Isolated Power Supply",
+        desc: "8-port isolated pedalboard power supply with adjustable 9V/12V/15V/18V output and original box (MRP ₹8,383).",
+        retail: "₹8,204 – ₹8,383",
+        resale: "₹4,200 – ₹5,200",
+        unit: "",
+        status: "Available",
         photos: [
-          { id: '1qd4nI0OF6W-RhAEm_j0MfFhl9pbLguPP', label: 'Unit & Box' },
-          { id: '1L1w1W9iBGIJaECRzh26q6TKWYFaQ-TDQ', label: 'Ports Detail' }
+          { id: "1qd4nI0OF6W-RhAEm_j0MfFhl9pbLguPP", label: "Unit & Box" },
+          { id: "1L1w1W9iBGIJaECRzh26q6TKWYFaQ-TDQ", label: "Ports Detail" }
         ]
       },
       {
-        ref: '23',
-        category: 'Pedals & Power',
-        name: 'Caline Power CP-207 Isolated Power Supply',
-        desc: 'Compact multi-output pedalboard power brick for 9V/12V/18V effects pedals.',
-        retail: '₹4,500 – ₹5,500',
-        resale: '₹2,200 – ₹3,000',
-        unit: '',
-        status: 'Available',
+        ref: "23",
+        category: "Pedals & Power",
+        name: "Caline Power CP-207 Isolated Power Supply",
+        desc: "Compact multi-output pedalboard power brick for 9V/12V/18V effects pedals.",
+        retail: "₹4,500 – ₹5,500",
+        resale: "₹2,200 – ₹3,000",
+        unit: "",
+        status: "Available",
         photos: [
-          { id: '16d9XlbOPfRH3zaIIMpBkt7evQYHv8Ff7', label: 'Top View' },
-          { id: '1KMEigaxLupi90wzpqdNGNkexBLpNoOXB', label: 'Ports' },
-          { id: '1JLrwc3qhljcgnfwXlZ-uNGHCTgYyftt7', label: 'Box / Kit' }
+          { id: "16d9XlbOPfRH3zaIIMpBkt7evQYHv8Ff7", label: "Top View", rot: 270, exif: 6 },
+          { id: "1KMEigaxLupi90wzpqdNGNkexBLpNoOXB", label: "Ports", rot: 270 },
+          { id: "1JLrwc3qhljcgnfwXlZ-uNGHCTgYyftt7", label: "Box / Kit", exif: 3 }
         ]
       },
       {
-        ref: '07',
-        category: 'Keyboards & Stands',
-        name: 'Korg TR 61 Workstation Keyboard',
-        desc: '61-key Korg Triton-engine music workstation synthesizer with SD storage, sequencer, and live performance controls.',
-        retail: '₹65,000 – ₹75,000',
-        resale: '₹22,000 – ₹30,000',
-        unit: '',
-        status: 'Available',
+        ref: "07",
+        category: "Keyboards & Stands",
+        name: "Korg TR 61 Workstation Keyboard",
+        desc: "61-key Korg Triton-engine music workstation synthesizer with SD storage, sequencer, and live performance controls.",
+        retail: "₹65,000 – ₹75,000",
+        resale: "₹22,000 – ₹30,000",
+        unit: "",
+        status: "Available",
         photos: [
-          { id: '1AWqiWtvy2wR4wJkiCahV8T8esPjoRye3', label: 'Full Keyboard' },
-          { id: '15gj9A-Nso3lV59sefBBBghqxGa8gGD6c', label: 'Panel Close-up' }
+          { id: "1AWqiWtvy2wR4wJkiCahV8T8esPjoRye3", label: "Full Keyboard" },
+          { id: "15gj9A-Nso3lV59sefBBBghqxGa8gGD6c", label: "Panel Close-up" }
         ]
       },
       {
-        ref: '22',
-        category: 'Keyboards & Stands',
-        name: 'SoundX Dual-Tier Keyboard Stand (SX-KB36)',
-        desc: 'Heavy-duty double-tier X-brace keyboard stand capable of holding two full-size keyboards/synths securely.',
-        retail: '₹5,800 – ₹7,500',
-        resale: '₹2,800 – ₹3,800',
-        unit: '',
-        status: 'Available',
+        ref: "22",
+        category: "Keyboards & Stands",
+        name: "SoundX Dual-Tier Keyboard Stand (SX-KB36)",
+        desc: "Heavy-duty double-tier X-brace keyboard stand capable of holding two full-size keyboards/synths securely.",
+        retail: "₹5,800 – ₹7,500",
+        resale: "₹2,800 – ₹3,800",
+        unit: "",
+        status: "Available",
         photos: [
-          { id: '1qaBdsGH_J6BSVHk-srLWkZInIb4Pb3XM', label: 'Stand View' }
+          { id: "1qaBdsGH_J6BSVHk-srLWkZInIb4Pb3XM", label: "Stand View" }
         ]
       },
       {
-        ref: '11',
-        category: 'Guitar Synth / Pickups',
-        name: 'Roland GK-3 Divided Pickup',
-        desc: 'Hexaphonic guitar synthesizer pickup for Roland GR-55 / VG / GP processors with controller unit.',
-        retail: '₹13,200 – ₹15,345',
-        resale: '₹6,500 – ₹8,500',
-        unit: '',
-        status: 'Available',
+        ref: "11",
+        category: "Guitar Synth / Pickups",
+        name: "Roland GK-3 Divided Pickup",
+        desc: "Hexaphonic guitar synthesizer pickup for Roland GR-55 / VG / GP processors with controller unit.",
+        retail: "₹13,200 – ₹15,345",
+        resale: "₹6,500 – ₹8,500",
+        unit: "",
+        status: "Available",
         photos: [
-          { id: '1r8Bn3_kA9nk124jgG5yOrQomzHAlilL8', label: 'Pickup & Controller' }
+          { id: "1r8Bn3_kA9nk124jgG5yOrQomzHAlilL8", label: "Pickup & Controller" }
         ]
       },
       {
-        ref: '02',
-        category: 'Studio & Audio',
-        name: 'Focusrite Saffire LE FireWire Audio Interface',
-        desc: 'Multi-channel FireWire 400 studio audio & MIDI interface with Focusrite preamps and S/PDIF I/O. Includes FireWire cable.',
-        retail: '₹22,000 – ₹25,000',
-        resale: '₹2,500 – ₹4,000',
-        unit: '',
-        status: 'Available',
+        ref: "02",
+        category: "Studio & Audio",
+        name: "Focusrite Saffire LE FireWire Audio Interface",
+        desc: "Multi-channel FireWire 400 studio audio & MIDI interface with Focusrite preamps and S/PDIF I/O. Includes FireWire cable.",
+        retail: "₹22,000 – ₹25,000",
+        resale: "₹2,500 – ₹4,000",
+        unit: "",
+        status: "Available",
         photos: [
-          { id: '1hCvO-nwTjrZcUcVX98NIAu27e2ZWmojr', label: 'Front Panel' },
-          { id: '1Yd1AlzYHO2xzdbvREDss-wIpQMvPmpOT', label: 'Side Chassis' },
-          { id: '1YElSsB3-wTQTenrRIsihEkGWtL8NCTYK', label: 'Rear I/O & Cable' }
+          { id: "1hCvO-nwTjrZcUcVX98NIAu27e2ZWmojr", label: "Front Panel" },
+          { id: "1Yd1AlzYHO2xzdbvREDss-wIpQMvPmpOT", label: "Side Chassis" },
+          { id: "1YElSsB3-wTQTenrRIsihEkGWtL8NCTYK", label: "Rear I/O & Cable" }
         ]
       },
       {
-        ref: '24',
-        category: 'Tablets & Studio',
-        name: 'Apple iPad (64GB)',
-        desc: '64GB Apple iPad suitable for sheet music, setlists, DAW remote control, or tablet apps.',
-        retail: '₹28,000 – ₹45,000',
-        resale: '₹8,000 – ₹18,000',
-        unit: '',
-        status: 'Available',
+        ref: "24",
+        category: "Tablets & Studio",
+        name: "Apple iPad (64GB)",
+        desc: "64GB Apple iPad suitable for sheet music, setlists, DAW remote control, or tablet apps.",
+        retail: "₹28,000 – ₹45,000",
+        resale: "₹8,000 – ₹18,000",
+        unit: "",
+        status: "Available",
         photos: [
-          { id: '1KCKKMDa7ON8ckGxtpaC2T5esBxO7_Ucz', label: 'Front Screen' },
-          { id: '1hWUq0JjKoOdYVsqypyISfyz18j7lOZGW', label: 'Back Casing' }
+          { id: "1KCKKMDa7ON8ckGxtpaC2T5esBxO7_Ucz", label: "Front Screen", exif: 3 },
+          { id: "1hWUq0JjKoOdYVsqypyISfyz18j7lOZGW", label: "Back Casing" }
         ]
       },
       {
-        ref: '08',
-        category: 'Strings & Accessories',
+        ref: "08",
+        category: "Strings & Accessories",
         name: "D'Addario EXL120-3D Super Light Strings (.009–.042)",
-        desc: 'Factory-sealed nickel-wound electric guitar string sets (3 sets available in pack). Priced per individual set.',
-        retail: '₹430 / set',
-        resale: '₹320 – ₹350',
-        unit: '/ set',
-        status: 'Available',
+        desc: "Factory-sealed nickel-wound electric guitar string sets (3 sets available in pack). Priced per individual set.",
+        retail: "₹430 / set",
+        resale: "₹320 – ₹350",
+        unit: "/ set",
+        status: "Available",
         photos: [
-          { id: '1oeV5GY0uEYKVCWZ_svK3EXnG_9nibkxY', label: 'EXL120-3D Pack' }
+          { id: "1oeV5GY0uEYKVCWZ_svK3EXnG_9nibkxY", label: "EXL120-3D Pack" }
         ]
       },
       {
-        ref: '17',
-        category: 'Strings & Accessories',
+        ref: "17",
+        category: "Strings & Accessories",
         name: "D'Addario EXL120-B25 Bulk Shop Strings (.009–.042)",
-        desc: 'Individual sealed sets from a 25-set D’Addario XL Super Light (.009–.042) shop box. Priced per single set.',
-        retail: '₹550 – ₹700 / set',
-        resale: '₹350 – ₹400',
-        unit: '/ set',
-        status: 'Available',
+        desc: "Individual sealed sets from a 25-set D’Addario XL Super Light (.009–.042) shop box. Priced per single set.",
+        retail: "₹550 – ₹700 / set",
+        resale: "₹350 – ₹400",
+        unit: "/ set",
+        status: "Available",
         photos: [
-          { id: '1yDgIMUi1nvXb85SopMDB2RL6zpTGCPaM', label: 'Bulk Box Front' },
-          { id: '1QQwOBzWlSfTGn5eSgMMCH6aYq4zTt7aK', label: 'Gauge Chart' }
+          { id: "1yDgIMUi1nvXb85SopMDB2RL6zpTGCPaM", label: "Bulk Box Front" },
+          { id: "1QQwOBzWlSfTGn5eSgMMCH6aYq4zTt7aK", label: "Gauge Chart", exif: 6 }
         ]
       },
       {
-        ref: '25',
-        category: 'Strings & Accessories',
+        ref: "25",
+        category: "Strings & Accessories",
         name: "D'Addario EXL110 (10–46) & EXL120 (9–42) Multi-Pack Sets",
-        desc: 'Factory-sealed D’Addario XL Regular Light (.010–.046) and Super Light (.009–.042) sets. Priced per single set.',
-        retail: '₹450 – ₹480 / set',
-        resale: '₹330 – ₹360',
-        unit: '/ set',
-        status: 'Available',
+        desc: "Factory-sealed D’Addario XL Regular Light (.010–.046) and Super Light (.009–.042) sets. Priced per single set.",
+        retail: "₹450 – ₹480 / set",
+        resale: "₹330 – ₹360",
+        unit: "/ set",
+        status: "Available",
         photos: [
-          { id: '14S8Xl42RkJinZbkClbW1XZ5RPkrfkMK7', label: 'String Multi-Packs' }
+          { id: "14S8Xl42RkJinZbkClbW1XZ5RPkrfkMK7", label: "String Multi-Packs" }
         ]
       },
       {
-        ref: '03-A',
-        category: 'Computer & Storage',
-        name: 'Seagate Desktop External Hard Drive (Black Gloss)',
-        desc: '3.5" desktop external backup HDD in glossy black enclosure. Priced per piece (formatted clean before handover).',
-        retail: '₹4,500 – ₹6,000',
-        resale: '₹1,200 – ₹1,600',
-        unit: '/ piece',
-        status: 'Available',
+        ref: "03-A",
+        category: "Computer & Storage",
+        name: "Seagate Desktop External Hard Drive (Black Gloss)",
+        desc: "3.5\" desktop external backup HDD in glossy black enclosure. Priced per piece (formatted clean before handover).",
+        retail: "₹4,500 – ₹6,000",
+        resale: "₹1,200 – ₹1,600",
+        unit: "/ piece",
+        status: "Available",
         photos: [
-          { id: '1Ns2844YTbJnTsxqF5z011DHwAfyIoshX', label: 'Seagate Desktop HDD', cropStyle: 'object-position: 14% 52%; transform: scale(2.35); transform-origin: 14% 52%;' }
+          { id: "1Ns2844YTbJnTsxqF5z011DHwAfyIoshX", label: "Seagate Desktop HDD", cropStyle: "object-position: 14% 52%; transform: scale(2.35); transform-origin: 14% 52%;" }
         ]
       },
       {
-        ref: '03-B',
-        category: 'Computer & Storage',
-        name: 'Tech-Com 2.5" SATA USB 2.0 / FireWire HDD Enclosure',
-        desc: 'Brushed black aluminum 2.5" SATA portable drive enclosure with USB 2.0 & FireWire interface. Priced per piece.',
-        retail: '₹800 – ₹1,100',
-        resale: '₹250 – ₹350',
-        unit: '/ piece',
-        status: 'Available',
+        ref: "03-B",
+        category: "Computer & Storage",
+        name: "Tech-Com 2.5\" SATA USB 2.0 / FireWire HDD Enclosure",
+        desc: "Brushed black aluminum 2.5\" SATA portable drive enclosure with USB 2.0 & FireWire interface. Priced per piece.",
+        retail: "₹800 – ₹1,100",
+        resale: "₹250 – ₹350",
+        unit: "/ piece",
+        status: "Available",
         photos: [
-          { id: '1Ns2844YTbJnTsxqF5z011DHwAfyIoshX', label: 'Tech-Com Enclosure', cropStyle: 'object-position: 38% 51%; transform: scale(2.55); transform-origin: 38% 51%;' }
+          { id: "1Ns2844YTbJnTsxqF5z011DHwAfyIoshX", label: "Tech-Com Enclosure", cropStyle: "object-position: 38% 51%; transform: scale(2.55); transform-origin: 38% 51%;" }
         ]
       },
       {
-        ref: '03-C',
-        category: 'Computer & Storage',
-        name: 'Toshiba MK2555GSXF 250GB 2.5" SATA HDD (Apple OEM)',
-        desc: 'Bare 2.5" SATA laptop hard drive (250GB, Apple OEM firmware) with SATA-to-USB adapter bridge. Priced per piece.',
-        retail: '₹1,800 – ₹2,400',
-        resale: '₹400 – ₹550',
-        unit: '/ piece',
-        status: 'Available',
+        ref: "03-C",
+        category: "Computer & Storage",
+        name: "Toshiba MK2555GSXF 250GB 2.5\" SATA HDD (Apple OEM)",
+        desc: "Bare 2.5\" SATA laptop hard drive (250GB, Apple OEM firmware) with SATA-to-USB adapter bridge. Priced per piece.",
+        retail: "₹1,800 – ₹2,400",
+        resale: "₹400 – ₹550",
+        unit: "/ piece",
+        status: "Available",
         photos: [
-          { id: '1Ns2844YTbJnTsxqF5z011DHwAfyIoshX', label: 'Toshiba 250GB Drive', cropStyle: 'object-position: 62% 51%; transform: scale(2.55); transform-origin: 62% 51%;' }
+          { id: "1Ns2844YTbJnTsxqF5z011DHwAfyIoshX", label: "Toshiba 250GB Drive", cropStyle: "object-position: 62% 51%; transform: scale(2.55); transform-origin: 62% 51%;" }
         ]
       },
       {
-        ref: '03-D',
-        category: 'Computer & Storage',
-        name: 'Transcend StoreJet Rugged Portable External HDD',
-        desc: 'Shock-resistant rubberized anti-slip portable external hard drive. Priced per piece (formatted before handover).',
-        retail: '₹4,200 – ₹5,500',
-        resale: '₹1,100 – ₹1,500',
-        unit: '/ piece',
-        status: 'Available',
+        ref: "03-D",
+        category: "Computer & Storage",
+        name: "Transcend StoreJet Rugged Portable External HDD",
+        desc: "Shock-resistant rubberized anti-slip portable external hard drive. Priced per piece (formatted before handover).",
+        retail: "₹4,200 – ₹5,500",
+        resale: "₹1,100 – ₹1,500",
+        unit: "/ piece",
+        status: "Available",
         photos: [
-          { id: '1Ns2844YTbJnTsxqF5z011DHwAfyIoshX', label: 'Transcend StoreJet', cropStyle: 'object-position: 86% 51%; transform: scale(2.4); transform-origin: 86% 51%;' }
+          { id: "1Ns2844YTbJnTsxqF5z011DHwAfyIoshX", label: "Transcend StoreJet", cropStyle: "object-position: 86% 51%; transform: scale(2.4); transform-origin: 86% 51%;" }
         ]
       },
       {
-        ref: '03-E',
-        category: 'Computer & Storage',
-        name: 'WD My Passport Portable External HDD (Matte Black)',
-        desc: 'Compact Western Digital My Passport USB portable hard drive. Priced per piece (formatted before handover).',
-        retail: '₹4,000 – ₹5,200',
-        resale: '₹950 – ₹1,350',
-        unit: '/ piece',
-        status: 'Available',
+        ref: "03-E",
+        category: "Computer & Storage",
+        name: "WD My Passport Portable External HDD (Matte Black)",
+        desc: "Compact Western Digital My Passport USB portable hard drive. Priced per piece (formatted before handover).",
+        retail: "₹4,000 – ₹5,200",
+        resale: "₹950 – ₹1,350",
+        unit: "/ piece",
+        status: "Available",
         photos: [
-          { id: '1Ns2844YTbJnTsxqF5z011DHwAfyIoshX', label: 'WD My Passport', cropStyle: 'object-position: 38% 76%; transform: scale(2.6); transform-origin: 38% 76%;' }
+          { id: "1Ns2844YTbJnTsxqF5z011DHwAfyIoshX", label: "WD My Passport", cropStyle: "object-position: 38% 76%; transform: scale(2.6); transform-origin: 38% 76%;" }
         ]
       },
       {
-        ref: '03-F',
-        category: 'Computer & Storage',
-        name: 'Hitachi Travelstar 5K500 500GB 2.5" SATA HDD',
-        desc: 'Bare 2.5" 500GB SATA internal laptop/Mac hard drive (5400 RPM). Priced per piece.',
-        retail: '₹2,200 – ₹2,800',
-        resale: '₹500 – ₹700',
-        unit: '/ piece',
-        status: 'Available',
+        ref: "03-F",
+        category: "Computer & Storage",
+        name: "Hitachi Travelstar 5K500 500GB 2.5\" SATA HDD",
+        desc: "Bare 2.5\" 500GB SATA internal laptop/Mac hard drive (5400 RPM). Priced per piece.",
+        retail: "₹2,200 – ₹2,800",
+        resale: "₹500 – ₹700",
+        unit: "/ piece",
+        status: "Available",
         photos: [
-          { id: '1Ns2844YTbJnTsxqF5z011DHwAfyIoshX', label: 'Hitachi 500GB Drive', cropStyle: 'object-position: 62% 76%; transform: scale(2.6); transform-origin: 62% 76%;' }
+          { id: "1Ns2844YTbJnTsxqF5z011DHwAfyIoshX", label: "Hitachi 500GB Drive", cropStyle: "object-position: 62% 76%; transform: scale(2.6); transform-origin: 62% 76%;" }
         ]
       },
       {
-        ref: '03-G',
-        category: 'Computer & Storage',
-        name: 'Amazon Basics 512GB USB Flash Drive',
-        desc: 'High-capacity 512GB pocket USB flash storage stick for audio sessions & backups. Priced per piece.',
-        retail: '₹2,800 – ₹3,500',
-        resale: '₹800 – ₹1,100',
-        unit: '/ piece',
-        status: 'Available',
+        ref: "03-G",
+        category: "Computer & Storage",
+        name: "Amazon Basics 512GB USB Flash Drive",
+        desc: "High-capacity 512GB pocket USB flash storage stick for audio sessions & backups. Priced per piece.",
+        retail: "₹2,800 – ₹3,500",
+        resale: "₹800 – ₹1,100",
+        unit: "/ piece",
+        status: "Available",
         photos: [
-          { id: '1Ns2844YTbJnTsxqF5z011DHwAfyIoshX', label: 'Amazon Basics 512GB', cropStyle: 'object-position: 85% 76%; transform: scale(3.2); transform-origin: 85% 76%;' }
+          { id: "1Ns2844YTbJnTsxqF5z011DHwAfyIoshX", label: "Amazon Basics 512GB", cropStyle: "object-position: 85% 76%; transform: scale(3.2); transform-origin: 85% 76%;" }
         ]
       },
       {
-        ref: '05',
-        category: 'Computer & Storage',
-        name: 'Laptop SO-DIMM DDR3 RAM Kit (PC3-8500S)',
-        desc: 'Matched pair of DDR3 SO-DIMM memory modules (SK Hynix 2GB PC3-8500S in Timetec Mac RAM tray).',
-        retail: '₹1,500 – ₹2,500',
-        resale: '₹400 – ₹800',
-        unit: '/ kit',
-        status: 'Available',
+        ref: "05",
+        category: "Computer & Storage",
+        name: "Laptop SO-DIMM DDR3 RAM Kit (PC3-8500S)",
+        desc: "Matched pair of DDR3 SO-DIMM memory modules (SK Hynix 2GB PC3-8500S in Timetec Mac RAM tray).",
+        retail: "₹1,500 – ₹2,500",
+        resale: "₹400 – ₹800",
+        unit: "/ kit",
+        status: "Available",
         photos: [
-          { id: '1LejSEyx8zTyNgjq8RkShpY88jeRuHE7u', label: 'RAM Front' },
-          { id: '1FqiRc76mLeq3HCc4HZy_t44GfVtPUvbV', label: 'Tray Back' }
+          { id: "1LejSEyx8zTyNgjq8RkShpY88jeRuHE7u", label: "RAM Front", rot: 90 },
+          { id: "1FqiRc76mLeq3HCc4HZy_t44GfVtPUvbV", label: "Tray Back" }
         ]
       },
       {
-        ref: '01',
-        category: 'Accessories, Cables & Tools',
-        name: 'HDMI 2.0 Bi-Directional Switch + 2x HDMI Cables',
-        desc: '4K/3D manual bi-directional HDMI 2.0 switcher (2-in/1-out or 1-in/2-out) bundled with 2 black HDMI cables.',
-        retail: '₹900 – ₹1,200',
-        resale: '₹350 – ₹500',
-        unit: '',
-        status: 'Available',
+        ref: "01",
+        category: "Accessories, Cables & Tools",
+        name: "HDMI 2.0 Bi-Directional Switch + 2x HDMI Cables",
+        desc: "4K/3D manual bi-directional HDMI 2.0 switcher (2-in/1-out or 1-in/2-out) bundled with 2 black HDMI cables.",
+        retail: "₹900 – ₹1,200",
+        resale: "₹350 – ₹500",
+        unit: "",
+        status: "Available",
         photos: [
-          { id: '1K7r5qNJ8myq5moiKJ_K4nSDWj3e_m8Rz', label: 'Switch & Cables' }
+          { id: "1K7r5qNJ8myq5moiKJ_K4nSDWj3e_m8Rz", label: "Switch & Cables" }
         ]
       },
       {
-        ref: '04',
-        category: 'Accessories, Cables & Tools',
-        name: 'Duracell CR2032 3V Lithium Coin Cells (2x Packs / 4 Cells)',
-        desc: 'Two unopened retail packs (4 cells total), fresh stock (Mfg 08/2025, Exp 08/2035) for tuners, pedals & AirTags.',
-        retail: '₹480 (₹240/pack)',
-        resale: '₹250 – ₹300',
-        unit: '/ both packs',
-        status: 'Available',
+        ref: "04",
+        category: "Accessories, Cables & Tools",
+        name: "Duracell CR2032 3V Lithium Coin Cells (2x Packs / 4 Cells)",
+        desc: "Two unopened retail packs (4 cells total), fresh stock (Mfg 08/2025, Exp 08/2035) for tuners, pedals & AirTags.",
+        retail: "₹480 (₹240/pack)",
+        resale: "₹250 – ₹300",
+        unit: "/ both packs",
+        status: "Available",
         photos: [
-          { id: '1I0hK855O0CGiiuP6ZtjvxFZbGXXicmPn', label: 'Front Blister' },
-          { id: '1DSU39APz6O9kF7E95VHEeUHh_CyA6M04', label: 'Back / Expiry' }
+          { id: "1I0hK855O0CGiiuP6ZtjvxFZbGXXicmPn", label: "Front Blister", rot: 90 },
+          { id: "1DSU39APz6O9kF7E95VHEeUHh_CyA6M04", label: "Back / Expiry" }
         ]
       },
       {
-        ref: '06',
-        category: 'Accessories, Cables & Tools',
-        name: '24-in-1 Precision Screwdriver Utility Kit',
-        desc: 'Compact leatherette wallet kit with precision driver handle and 24 micro bits (Torx, Phillips, flathead, pentalobe).',
-        retail: '₹400 – ₹700',
-        resale: '₹200 – ₹300',
-        unit: '',
-        status: 'Available',
+        ref: "06",
+        category: "Accessories, Cables & Tools",
+        name: "24-in-1 Precision Screwdriver Utility Kit",
+        desc: "Compact leatherette wallet kit with precision driver handle and 24 micro bits (Torx, Phillips, flathead, pentalobe).",
+        retail: "₹400 – ₹700",
+        resale: "₹200 – ₹300",
+        unit: "",
+        status: "Available",
         photos: [
-          { id: '1nAwlBzQkpzBOXOzhJxnmZX5DCcNLLamU', label: 'Open Wallet Kit' }
+          { id: "1nAwlBzQkpzBOXOzhJxnmZX5DCcNLLamU", label: "Open Wallet Kit" }
         ]
       },
       {
-        ref: '14',
-        category: 'Accessories, Cables & Tools',
+        ref: "14",
+        category: "Accessories, Cables & Tools",
         name: "D'Addario Guitar Tuner",
-        desc: 'Compact D’Addario chromatic guitar/bass tuner for quick stage and studio tuning.',
-        retail: '₹1,200 – ₹1,800',
-        resale: '₹500 – ₹800',
-        unit: '',
-        status: 'Available',
+        desc: "Compact D’Addario chromatic guitar/bass tuner for quick stage and studio tuning.",
+        retail: "₹1,200 – ₹1,800",
+        resale: "₹500 – ₹800",
+        unit: "",
+        status: "Available",
         photos: [
-          { id: '1UwrjekdqjR2Pc2LbqOEoyRnmXWDoXktB', label: 'Tuner' }
+          { id: "1UwrjekdqjR2Pc2LbqOEoyRnmXWDoXktB", label: "Tuner", rot: 90 }
         ]
       },
       {
@@ -1833,13 +1875,13 @@
         retail: "₹45,000 – ₹65,000",
         resale: "₹22,000 – ₹32,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "16jaLmaCoazC4L_TFsuxF8n9ar5mYxCAg", label: "Full Front" },
-          { id: "1zwJXhUacbe7Fj3is6saA6LGnwUtViDEK", label: "Headstock" },
+          { id: "1zwJXhUacbe7Fj3is6saA6LGnwUtViDEK", label: "Headstock", rot: 270 },
           { id: "109_YkVnbdMkU7FUrFObdHtvEziea9s8h", label: "Headstock Back" },
           { id: "1FN98ycd7E3otGslejKbFyCCNwBpm35eD", label: "Preamp" },
-          { id: "15sh41laDwCklz8aIGXnFQsNf9RMCSSmI", label: "Bridge / Top" }
+          { id: "15sh41laDwCklz8aIGXnFQsNf9RMCSSmI", label: "Bridge / Top", rot: 90 }
         ]
       },
       {
@@ -1850,7 +1892,7 @@
         retail: "Discontinued (approx. ₹70,000 new-equiv.)",
         resale: "₹35,000 – ₹48,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1C5xFmvyBJYYE_N8Ewy4xUKDDU3rOtVXq", label: "Full View" },
           { id: "1MxYrRKL3VtKaNAzU-8V7m6-RXUuQCKBg", label: "Headstock" },
@@ -1865,11 +1907,11 @@
         retail: "₹56,000 – ₹64,000 (current D-X1E equiv.)",
         resale: "₹28,000 – ₹36,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1OjXn2Nzj7f9k8Mzs13dt-RLwjYS4shgy", label: "Full Front" },
           { id: "1_eqxeQPNdtryBqECwD5ru_wrB4glzpI3", label: "Fishman Preamp" },
-          { id: "1NlRqrxtn04JSCcMZgDVGLlqzxr1UAOca", label: "Headstock" },
+          { id: "1NlRqrxtn04JSCcMZgDVGLlqzxr1UAOca", label: "Headstock", rot: 180 },
           { id: "1Yw2SZuxj2mvliISn0jQaoA62pi4uFwIJ", label: "Label" },
           { id: "1leMOJqLvZgnISMemqxOzVSFlYWqcFBq0", label: "Body Close-up" }
         ]
@@ -1882,7 +1924,7 @@
         retail: "₹2,500 – ₹6,000",
         resale: "₹1,500 – ₹3,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "143Re9_LAXEfTYUP8Qt44UHFJQhb0HijO", label: "Full Length" },
           { id: "1QeBV1jUz7QPjUUN92OynNrSKA81OoOCM", label: "Key Marking" }
@@ -1896,7 +1938,7 @@
         retail: "₹70,000 – ₹85,000 (G2 equiv.)",
         resale: "₹32,000 – ₹42,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1JrHGtIpOM_hoCm7_XxbNLq7NCpKU1nq0", label: "Front Panel" },
           { id: "14CFGeOKUUpbZ4Q7I3dMU7QvAGJYWJFhS", label: "Rear Panel" }
@@ -1910,7 +1952,7 @@
         retail: "₹45,000 – ₹55,000",
         resale: "₹22,000 – ₹28,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1PRJEtfDIaqugag482_DavWxqUVrfZgDk", label: "Front Panel" },
           { id: "1kO4GqJzfJauUvnu5rnsg4kFVh4z6eI4E", label: "Rear Panel" }
@@ -1924,7 +1966,7 @@
         retail: "₹2,20,000+ (Discontinued)",
         resale: "₹80,000 – ₹1,00,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1pPD0TOUTZnf1GEMyDz6lIA2jNDo_5dv-", label: "Front Panel" },
           { id: "1ENPPZc6lcqX3VJi0YkH0BhQxDeHVRouH", label: "Rear I/O" }
@@ -1938,7 +1980,7 @@
         retail: "₹62,000 – ₹76,000",
         resale: "₹38,000 – ₹46,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1mIAkGg5FbA7RaRiXSNXSBmGYnaBb0pj1", label: "On Pedalboard" }
         ]
@@ -1951,7 +1993,7 @@
         retail: "₹20,900 – ₹24,500",
         resale: "₹13,000 – ₹16,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1HGv4Nsd0lboC1RlLIpnqBi2Ev-e6ayMn", label: "On Pedalboard" }
         ]
@@ -1964,7 +2006,7 @@
         retail: "₹17,000 – ₹21,000",
         resale: "₹9,000 – ₹12,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "14GPXWKSX_zgO4oNIBVYigPRECWClkUf3", label: "Top View" }
         ]
@@ -1977,7 +2019,7 @@
         retail: "₹14,000 – ₹18,000",
         resale: "₹6,500 – ₹8,500",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1NCAnsqegrK8WZT-Zl8fLyXqlRwtwHstu", label: "On Pedalboard" }
         ]
@@ -1990,7 +2032,7 @@
         retail: "Discontinued (approx. ₹15,000 – ₹20,000)",
         resale: "₹7,000 – ₹10,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1n_ZSjwsRxIgw5_WlpwXIwXWkw0fmqlns", label: "Top View" }
         ]
@@ -2003,7 +2045,7 @@
         retail: "Discontinued (vintage)",
         resale: "₹5,000 – ₹7,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1rmnYhjBLkD88_hjJGIAXelkhjaX0mIhy", label: "On Pedalboard" }
         ]
@@ -2016,7 +2058,7 @@
         retail: "₹8,000 – ₹9,000",
         resale: "₹3,800 – ₹4,800",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1X8JMX3dNu9GvQ9R7K7zXFauNqbGk-eyt", label: "Top View" }
         ]
@@ -2029,7 +2071,7 @@
         retail: "₹4,500 – ₹6,000",
         resale: "₹2,200 – ₹3,200",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1qNTDqkmx6ixo6r899pJwzYN1ZrxFTve4", label: "Side View" },
           { id: "13wauuFs5dfckPBq8lrT6ub1xBKS_5Sa5", label: "Top View" }
@@ -2043,7 +2085,7 @@
         retail: "₹4,500 – ₹5,500",
         resale: "₹2,000 – ₹2,800",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1ADCPcUmwlGZaVxBZmq_mFny_HHNhX8Xm", label: "On Pedalboard" }
         ]
@@ -2056,7 +2098,7 @@
         retail: "₹15,000 – ₹30,000",
         resale: "₹7,000 – ₹12,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1ps93pTKliD4ipgNBCEfFCot_S0G1JhCX", label: "Board Inside Case" },
           { id: "1vY4ANUFbry2Xoi1GlsgrX7YzYEX3ZUTa", label: "Case Closed" }
@@ -2070,7 +2112,7 @@
         retail: "₹9,000 – ₹11,000",
         resale: "₹4,500 – ₹6,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "12niFSUWTcaA_AW7z0eHN2ctR8RNU3ts4", label: "On Pedalboard" }
         ]
@@ -2083,7 +2125,7 @@
         retail: "₹4,500 – ₹5,500",
         resale: "₹2,000 – ₹2,800",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "13g-d2n_nKwqBGadD1FHQHKZGAsbOcAX9", label: "Top View" }
         ]
@@ -2096,7 +2138,7 @@
         retail: "₹3,500 – ₹4,500",
         resale: "₹1,800 – ₹2,400",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "15BmKS8FYpM3YcQKzOFH0W-qZvJgcBddU", label: "On Pedalboard" }
         ]
@@ -2109,10 +2151,10 @@
         retail: "₹2,500 – ₹3,200",
         resale: "₹1,200 – ₹1,600",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
-          { id: "1paqkNDgrBylR4mZDnFqIKlB4rLNIq4X7", label: "Top View" },
-          { id: "1U8DPd3H0KHbp-xTqYAXIacReWKVMB-2a", label: "Box" }
+          { id: "1paqkNDgrBylR4mZDnFqIKlB4rLNIq4X7", label: "Top View", rot: 90 },
+          { id: "1U8DPd3H0KHbp-xTqYAXIacReWKVMB-2a", label: "Box", rot: 90 }
         ]
       },
       {
@@ -2123,7 +2165,7 @@
         retail: "₹8,204 – ₹8,383",
         resale: "₹4,200 – ₹5,200",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1QvSt8xPeuGVuy86Hz4w2shTu3DU71WCL", label: "On Pedalboard" }
         ]
@@ -2136,7 +2178,7 @@
         retail: "₹12,000 – ₹15,000",
         resale: "₹5,000 – ₹7,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1d2YaCaodxA1ZRK6IemP5_HDUSbwenvOr", label: "Top Panel" },
           { id: "1sKs51u0sfm5DUm_ScHiYnGHreNLUJWKX", label: "Power Inlet" }
@@ -2150,7 +2192,7 @@
         retail: "₹4,500 – ₹6,000",
         resale: "₹2,200 – ₹3,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "151IZId-4cwKidIrngFR5UkG7rpuVHXRF", label: "Mic in Case" },
           { id: "1dNqmuWJ2ggJbLplsrr-ENPf5EN8xq5I2", label: "Case Closed" }
@@ -2164,7 +2206,7 @@
         retail: "₹8,500 – ₹10,500",
         resale: "₹4,500 – ₹6,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1x3CXyyq1pMLbWNld830r7pKFrYGQt5Ti", label: "Top View" },
           { id: "1S5bakVzV0Y5fey-eVo1Sv5hIankvjcgo", label: "Rear I/O" },
@@ -2179,7 +2221,7 @@
         retail: "₹14,500 – ₹16,000",
         resale: "₹8,000 – ₹10,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1cYoQ74XGY_vgR5PeeNn7J4MLC710gs8z", label: "Unit & Manual" }
         ]
@@ -2192,9 +2234,9 @@
         retail: "Discontinued",
         resale: "₹500 – ₹1,500",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
-          { id: "1h_lGI7O7l-B6UbTuZwgiDnlxgLhuEIFh", label: "Box Front" },
+          { id: "1h_lGI7O7l-B6UbTuZwgiDnlxgLhuEIFh", label: "Box Front", exif: 6 },
           { id: "13CJKVmOaRj-UJIidSFjrWdjPQdR3OwvW", label: "Box Label" },
           { id: "15wzHjNMb7QESrd8F5HFRU5REZguD-k2s", label: "Box Back" }
         ]
@@ -2207,7 +2249,7 @@
         retail: "₹450 – ₹550 / set",
         resale: "₹330 – ₹380",
         unit: "/ set",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1eLGZUp9aaw0Mc93ICXlS9VVoE9SBq_X1", label: "Bulk Boxes" },
           { id: "133-6V04Mb1MYGWhXAaGWcWSL7iUz3ZdJ", label: "Box Label" }
@@ -2221,7 +2263,7 @@
         retail: "Discontinued (approx. ₹6,000 – ₹9,000)",
         resale: "₹1,500 – ₹2,500",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1Gqg0nTXdvPfue9wH88zIV4H-ms_eXMwK", label: "Box" },
           { id: "1HDq1iBE_uBGwqzoKoeaNOFNdX6xqQsXE", label: "Cables & PSU" },
@@ -2236,7 +2278,7 @@
         retail: "₹1,500 – ₹3,000",
         resale: "₹600 – ₹1,000",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1f1kYG0iU0-O6QXfgcJNudAcvsd3k_L40", label: "Full Length" },
           { id: "113AI9hv0k5Ra9fgPxEheWvSLI9swIc28", label: "Detail" }
@@ -2250,7 +2292,7 @@
         retail: "₹800 – ₹1,500",
         resale: "₹300 – ₹500",
         unit: "/ set of 4",
-        status: 'Available',
+        status: "Available",
         photos: [
           { id: "1DzVJ1aB0UcK4cPkh1LRn7Gp4BOtVWVIL", label: "Pads" }
         ]
@@ -2263,9 +2305,9 @@
         retail: "₹300 – ₹500",
         resale: "₹150 – ₹250",
         unit: "",
-        status: 'Available',
+        status: "Available",
         photos: [
-          { id: "1vL4DCNJaWXmkCkUD8Qf0SHRZg8FaBc3Z", label: "Meter & Leads" }
+          { id: "1vL4DCNJaWXmkCkUD8Qf0SHRZg8FaBc3Z", label: "Meter & Leads", exif: 8 }
         ]
       }
     ];
@@ -2275,8 +2317,24 @@
     // =========================================================================
     var STORAGE_KEY_ITEMS = 'tinaikar_estate_items_v3';
     var STORAGE_KEY_SETTINGS = 'tinaikar_estate_settings_v2';
+    var STORAGE_KEY_SHEET_CACHE = 'tinaikar_sheet_cache_v1';
+    var USE_SHEET = !!SHEET_API_URL;
+
+    function normStatus(v) {
+      var s = String(v || '').trim().toLowerCase();
+      if (s === 'sold') return 'Sold';
+      if (s === 'booked' || s === 'reserved' || s === 'on hold') return 'Booked';
+      return 'Available';
+    }
 
     function loadItems() {
+      if (USE_SHEET) {
+        try {
+          var cached = JSON.parse(localStorage.getItem(STORAGE_KEY_SHEET_CACHE) || 'null');
+          if (cached && Array.isArray(cached.items) && cached.items.length) return cached.items;
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      }
       try {
         var saved = localStorage.getItem(STORAGE_KEY_ITEMS);
         if (saved) {
@@ -2309,8 +2367,97 @@
     var cardPhotoIdx = {};
 
     function persistItems() {
+      if (USE_SHEET) return; // the sheet is the source of truth
       try { localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(items)); }
       catch (e) { showToast('Storage full — use smaller photos.'); }
+    }
+
+    // ---- Sheet sync -------------------------------------------------------
+    var sheetSync = { state: USE_SHEET ? 'loading' : 'off', updated: '' };
+    var teamPasscode = '';
+
+    function applySheetPayload(data, fromCache) {
+      if (!data || !Array.isArray(data.items)) return;
+      items = data.items.map(function(it) {
+        it.status = normStatus(it.status);
+        it.photos = Array.isArray(it.photos) ? it.photos : [];
+        return it;
+      });
+      var st = data.settings || {};
+      if (st.contactName) settings.contactName = st.contactName;
+      if (st.whatsapp) settings.whatsapp = st.whatsapp;
+      if (st.email) settings.email = st.email;
+      var notice = document.getElementById('site-notice');
+      if (notice) {
+        notice.textContent = st.notice || '';
+        notice.style.display = st.notice ? 'block' : 'none';
+      }
+      sheetSync.updated = data.updated || '';
+      if (!fromCache) sheetSync.state = 'live';
+      renderCatalogue();
+      if (selectedBundle.size) updateBundleBar();
+    }
+
+    function fetchFromSheet() {
+      if (!USE_SHEET) return Promise.resolve();
+      return fetch(SHEET_API_URL + (SHEET_API_URL.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now())
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (!data || !data.ok) throw new Error('bad payload');
+          try { localStorage.setItem(STORAGE_KEY_SHEET_CACHE, JSON.stringify(data)); } catch (e) {}
+          applySheetPayload(data, false);
+        })
+        .catch(function() {
+          sheetSync.state = 'offline';
+          renderSyncNote();
+        });
+    }
+
+    function sheetPost(payload) {
+      return fetch(SHEET_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      }).then(function(r) { return r.json(); });
+    }
+
+    // Fire-and-forget log of buyer inquiries into the "Inquiries Log" tab
+    function logInquiry(channel, list) {
+      if (!USE_SHEET) return;
+      try {
+        var body = JSON.stringify({
+          action: 'inquiry',
+          channel: channel,
+          refs: list.map(function(it) { return it.ref; }),
+          items: list.map(function(it) { return it.name; }),
+          prices: list.map(function(it) { return it.resale + (it.unit ? ' ' + it.unit : ''); }),
+          device: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop'
+        });
+        fetch(SHEET_API_URL, { method: 'POST', mode: 'no-cors', keepalive: true,
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body });
+      } catch (e) {}
+    }
+
+    function renderSyncNote() {
+      var el = document.getElementById('sync-note');
+      if (!el) return;
+      if (sheetSync.state === 'live') el.textContent = 'Live availability • updated ' + sheetSync.updated;
+      else if (sheetSync.state === 'loading') el.textContent = 'Checking latest availability…';
+      else if (sheetSync.state === 'offline') el.textContent = 'Showing last saved availability';
+      else el.textContent = '';
+    }
+
+    // Save a change to the sheet from Team mode (falls back to local-only when no sheet)
+    function saveToSheet(action, ref, changes, okMsg) {
+      if (!USE_SHEET) { persistItems(); showToast(okMsg); return Promise.resolve(true); }
+      showToast('Saving to sheet…');
+      return sheetPost({ action: action, passcode: teamPasscode, ref: ref, changes: changes })
+        .then(function(res) {
+          if (res && res.ok) { showToast(okMsg + ' • saved to sheet'); return true; }
+          showToast('Sheet did not save: ' + ((res && res.error) || 'unknown error'));
+          return false;
+        })
+        .catch(function() { showToast('Could not reach the sheet — change not saved'); return false; });
     }
 
     function persistSettings() {
@@ -2336,11 +2483,13 @@
       var raw = typeof photoObj === 'string' ? photoObj : (photoObj && photoObj.id ? photoObj.id : '');
       var label = (photoObj && photoObj.label) ? photoObj.label : 'Photo';
       var cropStyle = (photoObj && photoObj.cropStyle) ? photoObj.cropStyle : '';
+      var rot = (photoObj && photoObj.rot) ? (parseInt(photoObj.rot, 10) || 0) : 0;
+      var exif = (photoObj && photoObj.exif) ? (parseInt(photoObj.exif, 10) || 0) : 0;
 
       if (raw.startsWith('data:') || raw.startsWith('http://') || raw.startsWith('https://')) {
         var driveIdFromUrl = extractDriveId(raw);
         if (!driveIdFromUrl) {
-          return { primary: raw, fb1: '', fb2: '', driveUrl: raw, label: label, cropStyle: cropStyle };
+          return { primary: raw, fb1: '', fb2: '', driveUrl: raw, label: label, cropStyle: cropStyle, rot: rot, exif: 0 };
         }
         raw = driveIdFromUrl;
       }
@@ -2352,8 +2501,54 @@
         fb2: 'https://drive.google.com/uc?export=view&id=' + id,
         driveUrl: 'https://drive.google.com/file/d/' + id + '/view',
         label: label,
-        cropStyle: cropStyle
+        cropStyle: cropStyle,
+        rot: rot,
+        exif: exif
       };
+    }
+
+    // ---- Photo rotation ---------------------------------------------------
+    // rot  = clockwise turn (0/90/180/270) needed after the photo's own EXIF orientation is applied.
+    // exif = the file's EXIF orientation flag (3, 6, 8). Some Google Drive thumbnails ignore it;
+    //        the page detects that once from a 6/8 photo and corrects every image accordingly.
+    var EXIF_TURN = { 3: 180, 6: 90, 8: 270 };
+    var DRIVE_EXIF_KEY = 'tinaikar_drive_ignores_exif';
+    var driveIgnoresExif = null;
+    try { var _d = localStorage.getItem(DRIVE_EXIF_KEY); if (_d !== null) driveIgnoresExif = _d === '1'; } catch (e) {}
+
+    function effectiveTurn(rot, exif) {
+      var extra = (driveIgnoresExif && EXIF_TURN[exif]) ? EXIF_TURN[exif] : 0;
+      return (((parseInt(rot, 10) || 0) + extra) % 360 + 360) % 360;
+    }
+
+    function rotAttrs(srcObj) {
+      return ' data-rot="' + (srcObj.rot || 0) + '" data-exif="' + (srcObj.exif || 0) + '" onload="window.onPhotoLoad(this)"';
+    }
+
+    function applyTurn(img) {
+      var turn = effectiveTurn(img.getAttribute('data-rot'), img.getAttribute('data-exif'));
+      img.classList.remove('turn-90', 'turn-180', 'turn-270');
+      if (turn) {
+        img.classList.add('turn-' + turn);
+        img.classList.remove('no-crop');
+      }
+    }
+
+    window.onPhotoLoad = function(img) {
+      var exif = parseInt(img.getAttribute('data-exif') || '0', 10);
+      if (driveIgnoresExif === null && (exif === 6 || exif === 8) && img.naturalWidth && img.naturalHeight) {
+        // A 6/8-flagged phone photo is really portrait. If Drive served it landscape, Drive ignored the flag.
+        driveIgnoresExif = img.naturalWidth > img.naturalHeight;
+        try { localStorage.setItem(DRIVE_EXIF_KEY, driveIgnoresExif ? '1' : '0'); } catch (e) {}
+        document.querySelectorAll('img[data-rot]').forEach(applyTurn);
+        return;
+      }
+      applyTurn(img);
+    };
+
+    function turnClass(srcObj) {
+      var t = effectiveTurn(srcObj.rot, srcObj.exif);
+      return t ? 'turn-' + t : '';
     }
 
     function escapeHtml(str) {
@@ -2370,7 +2565,7 @@
     function updateCounts() {
       var total = items.length, avail = 0, booked = 0, sold = 0;
       for (var i = 0; i < items.length; i++) {
-        var st = items[i].status || 'Available';
+        var st = normStatus(items[i].status);
         if (st === 'Available') avail++;
         else if (st === 'Booked') booked++;
         else if (st === 'Sold') sold++;
@@ -2409,6 +2604,7 @@
     window.renderCatalogue = function() {
       updateCounts();
       renderCategoryBar();
+      renderSyncNote();
 
       var container = document.getElementById('catalogue-container');
       var query = (document.getElementById('search-input').value || '').trim().toLowerCase();
@@ -2418,7 +2614,7 @@
       }).filter(function(entry) {
         var it = entry.item;
         if (activeCategory !== 'ALL' && it.category !== activeCategory) return false;
-        if (activeStatus !== 'ALL' && (it.status || 'Available') !== activeStatus) return false;
+        if (activeStatus !== 'ALL' && normStatus(it.status) !== activeStatus) return false;
         if (query) {
           var hay = (it.ref + ' ' + it.category + ' ' + it.name + ' ' + it.desc).toLowerCase();
           if (hay.indexOf(query) === -1) return false;
@@ -2482,7 +2678,7 @@
       if (slide >= photos.length) slide = 0;
 
       var srcObj = resolvePhotoSources(photos[slide]);
-      var status = item.status || 'Available';
+      var status = normStatus(item.status);
       var isUnavailable = (status === 'Sold' || status === 'Booked');
       var isSelected = selectedBundle.has(idx);
 
@@ -2530,7 +2726,7 @@
           statusBadge +
           veil +
           (srcObj.primary
-            ? '<img src="' + escapeHtml(srcObj.primary) + '" data-fb1="' + escapeHtml(srcObj.fb1) + '" data-fb2="' + escapeHtml(srcObj.fb2) + '" data-step="0" onerror="window.handleDriveImgError(this)" alt="' + escapeHtml(item.name) + '" style="' + escapeHtml(srcObj.cropStyle) + '" class="' + (srcObj.cropStyle ? '' : 'no-crop') + '" />'
+            ? '<img src="' + escapeHtml(srcObj.primary) + '" data-fb1="' + escapeHtml(srcObj.fb1) + '" data-fb2="' + escapeHtml(srcObj.fb2) + '" data-step="0" onerror="window.handleDriveImgError(this)"' + rotAttrs(srcObj) + ' alt="' + escapeHtml(item.name) + '" style="' + escapeHtml(srcObj.cropStyle) + '" class="' + turnClass(srcObj) + (srcObj.cropStyle || effectiveTurn(srcObj.rot, srcObj.exif) ? '' : ' no-crop') + '" />'
             : '') +
           '<div class="img-fallback-box" style="' + (srcObj.primary ? 'display:none;' : 'display:flex;') + '">' +
             '<span>' + escapeHtml(srcObj.label) + '</span>' +
@@ -2643,7 +2839,7 @@
 
       document.getElementById('lb-media-area').innerHTML = navBtns +
         (srcObj.primary
-          ? '<img src="' + escapeHtml(srcObj.primary) + '" data-fb1="' + escapeHtml(srcObj.fb1) + '" data-fb2="' + escapeHtml(srcObj.fb2) + '" data-step="0" onerror="window.handleDriveImgError(this)" alt="' + escapeHtml(item.name) + '" />'
+          ? '<img src="' + escapeHtml(srcObj.primary) + '" data-fb1="' + escapeHtml(srcObj.fb1) + '" data-fb2="' + escapeHtml(srcObj.fb2) + '" data-step="0" onerror="window.handleDriveImgError(this)"' + rotAttrs(srcObj) + ' class="' + turnClass(srcObj) + '" alt="' + escapeHtml(item.name) + '" />'
           : '') +
         '<div class="img-fallback-box" style="' + (srcObj.primary ? 'display:none;' : 'display:flex;') + '">' +
           '<span>' + escapeHtml(srcObj.label) + '</span>' +
@@ -2655,12 +2851,24 @@
         photos.forEach(function(p, pIdx) {
           var tSrc = resolvePhotoSources(p);
           thumbsHtml += '<button type="button" onclick="setLightboxSlide(' + pIdx + ')" class="lb-thumb ' + (pIdx === lbPhotoIdx ? 'is-active' : '') + '">' +
-            '<img src="' + escapeHtml(tSrc.primary) + '" data-fb1="' + escapeHtml(tSrc.fb1) + '" data-fb2="' + escapeHtml(tSrc.fb2) + '" data-step="0" onerror="window.handleDriveImgError(this)" alt="Angle ' + (pIdx + 1) + '" />' +
+            '<img src="' + escapeHtml(tSrc.primary) + '" data-fb1="' + escapeHtml(tSrc.fb1) + '" data-fb2="' + escapeHtml(tSrc.fb2) + '" data-step="0" onerror="window.handleDriveImgError(this)"' + rotAttrs(tSrc) + ' class="' + turnClass(tSrc) + '" alt="Angle ' + (pIdx + 1) + '" />' +
           '</button>';
         });
       }
       document.getElementById('lb-thumbs').innerHTML = thumbsHtml;
+      var rotBtn = document.getElementById('lb-rotate-btn');
+      if (rotBtn) rotBtn.style.display = (isTeamUnlocked && item.photos && item.photos.length) ? 'inline-flex' : 'none';
     }
+
+    window.rotateCurrentPhoto = function() {
+      var item = items[lbItemIdx];
+      if (!item || !item.photos || !item.photos[lbPhotoIdx]) return;
+      var ph = item.photos[lbPhotoIdx];
+      ph.rot = (((parseInt(ph.rot, 10) || 0) + 90) % 360);
+      renderLightbox();
+      renderCatalogue();
+      saveToSheet('update', item.ref, { photos: item.photos }, 'Photo rotated');
+    };
 
     window.stepLightbox = function(delta) {
       var photos = items[lbItemIdx] && items[lbItemIdx].photos ? items[lbItemIdx].photos : [];
@@ -2738,6 +2946,7 @@
       if (!item) return;
       var msg = 'Hi ' + settings.contactName + ', I saw the Mahesh Tinaikar Estate Gear Catalogue and would like to inquire about:\n\n' +
         formatItemLine(item) + '\n\nIs this still available for inspection/pickup in Mumbai (or shipping)?';
+      logInquiry('whatsapp', [item]);
       window.open('https://wa.me/' + settings.whatsapp.replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent(msg), '_blank');
     };
 
@@ -2747,6 +2956,7 @@
       var subject = 'Mahesh Tinaikar Estate Sale Inquiry: #' + item.ref + ' - ' + item.name;
       var body = 'Hi ' + settings.contactName + ',\n\nI am interested in the following item from the Mahesh Tinaikar Estate collection:\n\n' +
         formatItemLine(item) + '\n\nPlease share availability and testing/pickup details.\n\nThanks!';
+      logInquiry('email', [item]);
       window.location.href = 'mailto:' + encodeURIComponent(settings.email) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
     };
 
@@ -2786,6 +2996,7 @@
       });
       var msg = 'Hi ' + settings.contactName + ', I would like to inquire about ' + lines.length + ' items from the Mahesh Tinaikar Estate Gear Catalogue:\n\n' +
         lines.join('\n') + '\n\nPlease let me know availability and testing/pickup details.';
+      logInquiry('whatsapp', bundleItems());
       window.open('https://wa.me/' + settings.whatsapp.replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent(msg), '_blank');
     };
 
@@ -2798,8 +3009,15 @@
       var subject = 'Mahesh Tinaikar Estate Sale Inquiry (' + lines.length + ' items)';
       var body = 'Hi ' + settings.contactName + ',\n\nI am interested in the following items from the Mahesh Tinaikar Estate collection:\n\n' +
         lines.join('\n') + '\n\nPlease share availability and testing/pickup details.\n\nThanks!';
+      logInquiry('email', bundleItems());
       window.location.href = 'mailto:' + encodeURIComponent(settings.email) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
     };
+
+    function bundleItems() {
+      var list = [];
+      selectedBundle.forEach(function(i) { if (items[i]) list.push(items[i]); });
+      return list;
+    }
 
     // =========================================================================
     // 10. CORE TEAM ADMIN MODE (Hidden from Public UI), CRUD & BUYER EXPORT
@@ -2811,21 +3029,35 @@
       setTimeout(function() { document.getElementById('passcode-input').focus(); }, 80);
     };
 
+    function unlockTeam(passcode) {
+      teamPasscode = passcode;
+      isTeamUnlocked = true;
+      closeModal('passcode-modal');
+      document.getElementById('team-toolbar').classList.add('is-open');
+      renderCatalogue();
+      showToast(USE_SHEET ? 'Core Team Mode unlocked • changes save to the sheet' : 'Core Team Mode unlocked');
+    }
+
     window.submitPasscode = function() {
       var val = (document.getElementById('passcode-input').value || '').trim();
-      if (val === settings.passcode) {
-        isTeamUnlocked = true;
-        closeModal('passcode-modal');
-        document.getElementById('team-toolbar').classList.add('is-open');
-        renderCatalogue();
-        showToast('Core Team Mode unlocked');
-      } else {
-        showToast('Incorrect passcode');
+      if (!val) return;
+      if (USE_SHEET) {
+        showToast('Checking passcode…');
+        sheetPost({ action: 'login', passcode: val })
+          .then(function(res) {
+            if (res && res.ok) unlockTeam(val);
+            else showToast('Incorrect passcode');
+          })
+          .catch(function() { showToast('Could not reach the sheet — try again'); });
+        return;
       }
+      if (val === settings.passcode) unlockTeam(val);
+      else showToast('Incorrect passcode');
     };
 
     window.lockTeamMode = function() {
       isTeamUnlocked = false;
+      teamPasscode = '';
       document.getElementById('team-toolbar').classList.remove('is-open');
       renderCatalogue();
       showToast('Team Mode locked');
@@ -2866,10 +3098,11 @@
 
     window.quickSetStatus = function(idx, newStatus) {
       if (!items[idx]) return;
+      var prev = items[idx].status;
       items[idx].status = newStatus;
-      persistItems();
       renderCatalogue();
-      showToast('#' + items[idx].ref + ' marked as ' + newStatus);
+      saveToSheet('update', items[idx].ref, { status: newStatus }, '#' + items[idx].ref + ' marked as ' + newStatus)
+        .then(function(ok) { if (!ok && items[idx]) { items[idx].status = prev; renderCatalogue(); } });
     };
 
     var pendingUploadedPhotos = [];
@@ -2950,11 +3183,9 @@
       var resale = document.getElementById('edit-resale').value.trim() || 'Inquire';
       var unit = document.getElementById('edit-unit').value.trim();
 
-      var existingCropMap = {};
+      var existingPhotoMap = {};
       if (idx >= 0 && items[idx] && items[idx].photos) {
-        items[idx].photos.forEach(function(p) {
-          if (p.cropStyle) existingCropMap[p.id] = p.cropStyle;
-        });
+        items[idx].photos.forEach(function(p) { existingPhotoMap[p.id] = p; });
       }
 
       var rawPhotoTokens = (document.getElementById('edit-photos').value || '')
@@ -2963,13 +3194,16 @@
         .filter(Boolean);
 
       var finalPhotos = rawPhotoTokens.map(function(tok, i) {
-        var obj = { id: tok, label: 'Angle ' + (i + 1) };
-        if (existingCropMap[tok]) obj.cropStyle = existingCropMap[tok];
-        return obj;
+        if (existingPhotoMap[tok]) return existingPhotoMap[tok];
+        return { id: tok, label: 'Angle ' + (i + 1) };
       });
 
       if (pendingUploadedPhotos.length > 0) {
-        finalPhotos = finalPhotos.concat(pendingUploadedPhotos);
+        if (USE_SHEET) {
+          showToast('Device photos can\'t be stored in the sheet — upload them to the Drive folder and paste the file IDs');
+        } else {
+          finalPhotos = finalPhotos.concat(pendingUploadedPhotos);
+        }
       }
 
       var record = {
@@ -2984,27 +3218,26 @@
         photos: finalPhotos
       };
 
-      if (idx >= 0 && items[idx]) {
-        items[idx] = record;
-        showToast('Updated #' + ref);
-      } else {
-        items.push(record);
-        showToast('Added #' + ref);
+      var isNew = !(idx >= 0 && items[idx]);
+      var oldRef = isNew ? null : items[idx].ref;
+      if (!isNew && USE_SHEET && oldRef !== ref) {
+        showToast('Ref # can\'t be changed here — edit it in the sheet');
+        return;
       }
-
-      persistItems();
+      if (isNew) items.push(record); else items[idx] = record;
       closeModal('item-modal');
       renderCatalogue();
+      var changes = { category: category, name: name, desc: desc, retail: retail, resale: resale, unit: unit, status: status, photos: finalPhotos };
+      saveToSheet(isNew ? 'add' : 'update', ref, changes, (isNew ? 'Added #' : 'Updated #') + ref);
     };
 
     window.deleteCurrentItem = function() {
       var idx = parseInt(document.getElementById('edit-item-index').value, 10);
       if (idx >= 0 && items[idx]) {
         var removed = items.splice(idx, 1)[0];
-        persistItems();
         closeModal('item-modal');
         renderCatalogue();
-        showToast('Deleted #' + removed.ref);
+        saveToSheet('hide', removed.ref, {}, USE_SHEET ? 'Hidden #' + removed.ref + ' (Show on Site = No)' : 'Deleted #' + removed.ref);
       }
     };
 
@@ -3140,7 +3373,19 @@
     // 11. BOOTSTRAP
     // =========================================================================
     window.addEventListener('DOMContentLoaded', function() {
+      if (USE_SHEET) {
+        try {
+          var cached = JSON.parse(localStorage.getItem(STORAGE_KEY_SHEET_CACHE) || 'null');
+          if (cached) applySheetPayload(cached, true);
+        } catch (e) {}
+      }
       renderCatalogue();
+      renderSyncNote();
+      fetchFromSheet();
+      // Re-check availability when a visitor comes back to the tab
+      document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'visible' && USE_SHEET) fetchFromSheet();
+      });
     });
   </script>
 </body>
